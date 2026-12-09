@@ -2,11 +2,11 @@
 
 # 🛒 Zepto Inventory — SQL Data Analysis
 
-**Exploring, cleaning and analysing 3,732 product listings from Zepto, India’s quick-commerce app, using PostgreSQL.**
+**Exploring, cleaning and analysing 3,732 product listings from Zepto, India’s quick-commerce app, using MySQL.**
 
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 ![SQL](https://img.shields.io/badge/SQL-EDA%20%26%20Analysis-6D35D9?style=for-the-badge)
-![pgAdmin](https://img.shields.io/badge/pgAdmin-336791?style=for-the-badge)
+![MySQL Workbench](https://img.shields.io/badge/MySQL%20Workbench-00758F?style=for-the-badge&logo=mysql&logoColor=white)
 ![Kaggle](https://img.shields.io/badge/Dataset-Kaggle-20BEFF?style=for-the-badge&logo=kaggle&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge)
 
@@ -39,7 +39,7 @@ This project works the way an analyst at an e-commerce or retail company would: 
 
 | Step | What happens |
 | :--- | :--- |
-| 🏗️ **Set up** | Create a typed PostgreSQL table and import the CSV |
+| 🏗️ **Set up** | Create a typed MySQL table and import the CSV |
 | 🔍 **Explore** | Check row counts, nulls, categories, stock status and repeated products |
 | 🧹 **Clean** | Remove zero-price listings and convert prices from paise to rupees |
 | 📊 **Analyse** | Answer 8 business questions on discounts, stock, revenue, value and weight |
@@ -128,14 +128,23 @@ CREATE TABLE zepto (
 
 ### 2. Import the data
 
-Import `zepto_v2.csv` with pgAdmin’s import tool, or run this from `psql` in the project folder:
+Run this in MySQL Workbench or in the `mysql` client, started from the project folder with `mysql --local-infile=1 -u root -p`:
 
 ```sql
-\copy zepto(category,name,mrp,discountPercent,availableQuantity,discountedSellingPrice,weightInGms,outOfStock,quantity) FROM 'zepto_v2.csv' WITH (FORMAT csv, HEADER true, DELIMITER ',', QUOTE '"', ENCODING 'UTF8');
+LOAD DATA LOCAL INFILE 'zepto_v2.csv'
+INTO TABLE zepto
+CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
+LINES TERMINATED BY '\r\n'
+IGNORE 1 LINES
+(category, name, mrp, discountPercent, availableQuantity,
+ discountedSellingPrice, weightInGms, @outOfStock, quantity)
+SET outOfStock = (@outOfStock = 'TRUE');
 ```
 
 > [!TIP]
-> If you get a UTF-8 encoding error, open the CSV in Excel and save it again as **CSV UTF-8**.
+> The CSV stores `outOfStock` as the text `TRUE` / `FALSE`, so the last line turns it into MySQL’s `BOOLEAN` (1 or 0).
+> In MySQL Workbench, use the full path to the CSV and add `OPT_LOCAL_INFILE=1` under the connection’s **Advanced → Others**. If the server refuses `LOCAL INFILE`, run `SET GLOBAL local_infile = 1;` once as an admin user.
 
 ### 3. Explore
 
@@ -255,7 +264,7 @@ ORDER BY total_weight;
    cd zepto-inventory-sql-eda-project
    ```
 
-2. **Create a database** in PostgreSQL (pgAdmin or `psql`).
+2. **Create a database** in MySQL (MySQL Workbench or the `mysql` client), for example `CREATE DATABASE zepto_db; USE zepto_db;`.
 3. **Run** [`Zepto_SQL_data_analysis.sql`](Zepto_SQL_data_analysis.sql) up to the `CREATE TABLE` statement.
 4. **Import** `zepto_v2.csv` as shown in [step 2](#2-import-the-data).
 5. **Run the rest of the script** to explore, clean and analyse the data.
